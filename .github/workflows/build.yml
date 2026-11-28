@@ -1,0 +1,38 @@
+name: Build SystemInformer-Zh
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build dist with MSVC
+        shell: pwsh
+        run: pwsh -File scripts/build.ps1 -Clean
+
+      - name: Verify outputs
+        shell: pwsh
+        run: |
+          $files = @(
+            'si_zh_launcher.exe',
+            'zh_hook.dll',
+            'zh_dict.txt',
+            'zh_dict.pattern.txt',
+            'zh_font.txt'
+          )
+          foreach ($f in $files) {
+            $p = Join-Path 'dist' $f
+            if (-not (Test-Path $p)) { throw "Missing: $p" }
+          }
+          Get-FileHash dist\* -Algorithm SHA256 | Format-Table -AutoSize
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SystemInformer-Zh-dist
+          path: dist/
+          if-no-files-found: error
